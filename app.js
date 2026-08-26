@@ -351,7 +351,11 @@ const newMenuContainer = document.getElementById('new-menu-container');
 const newMenuButton = document.getElementById('new-menu-button');
 const newMenu = document.getElementById('new-menu');
 const menuNewMap = document.getElementById('menu-new-map');
-const menuNewPin = document.getElementById('menu-new-pin');
+const menuPinTools = document.getElementById('menu-pin-tools');
+const pinToolsMenu = document.getElementById('pin-tools-menu');
+const menuEditPin = document.getElementById('menu-edit-pin');
+const menuDropPinHere = document.getElementById('menu-drop-pin-here');
+const menuSearchDropPin = document.getElementById('menu-search-drop-pin');
 const newMapDialog = document.getElementById('new-map-dialog');
 const newMapInstructions = document.getElementById('new-map-instructions');
 const newMapForm = document.getElementById('new-map-form');
@@ -388,12 +392,15 @@ const btnPoiCancel = document.getElementById('btn-poi-cancel');
 const didYouMeanDialog = document.getElementById('did-you-mean-dialog');
 const didYouMeanList = document.getElementById('did-you-mean-list');
 const btnDidYouMeanCancel = document.getElementById('btn-did-you-mean-cancel');
-const customPoiDialog = document.getElementById('custom-poi-dialog');
-const customPoiStatus = document.getElementById('custom-poi-status');
-const customPoiForm = document.getElementById('custom-poi-form');
-const customPoiNameInput = document.getElementById('custom-poi-name');
-const btnCustomPoiSearch = document.getElementById('btn-custom-poi-search');
-const btnCustomPoiCancel = document.getElementById('btn-custom-poi-cancel');
+const dropPinDialog = document.getElementById('drop-pin-dialog');
+const dropPinStatus = document.getElementById('drop-pin-status');
+const dropPinForm = document.getElementById('drop-pin-form');
+const dropPinNameInput = document.getElementById('drop-pin-name');
+const btnDropPinCancel = document.getElementById('btn-drop-pin-cancel');
+const searchDropPinDialog = document.getElementById('search-drop-pin-dialog');
+const searchDropPinForm = document.getElementById('search-drop-pin-form');
+const searchDropPinLocationInput = document.getElementById('search-drop-pin-location');
+const btnSearchDropPinCancel = document.getElementById('btn-search-drop-pin-cancel');
 const editPinDialog = document.getElementById('edit-pin-dialog');
 const editPinInstructions = document.getElementById('edit-pin-instructions');
 const editPinForm = document.getElementById('edit-pin-form');
@@ -1282,23 +1289,7 @@ function newMenuItems() {
   return Array.from(newMenu.querySelectorAll('[role="menuitem"]')).filter((item) => !item.hidden);
 }
 
-// § Edit Pin — the Map Menu's second item is New Pin or Edit Pin depending
-// on whether the cursor is currently on a pin, re-evaluated every time the
-// menu opens (not kept live while it's closed -- nothing needs to react to
-// cursor movement until the menu is actually opened again).
-function syncMapMenuPinItem() {
-  const poi = currentPoi();
-  if (poi) {
-    menuNewPin.textContent = 'Edit Pin';
-    menuNewPin.title = 'Edit the current pin.';
-  } else {
-    menuNewPin.textContent = 'New Pin';
-    menuNewPin.title = 'Mark a new location on this map.';
-  }
-}
-
 function openNewMenu(focusIndex) {
-  syncMapMenuPinItem();
   newMenu.hidden = false;
   newMenuButton.setAttribute('aria-expanded', 'true');
   focusNewMenuItem(focusIndex);
@@ -1373,9 +1364,85 @@ menuNewMap.addEventListener('click', () => {
   openNewMapDialog();
 });
 
-menuNewPin.addEventListener('click', () => {
-  closeNewMenu({ focusButton: true });
-  openNewOrEditPinDialog();
+// § Pin Tools — a second, nested popup menu (issue #21) reached either by
+// clicking the Map Menu's "Pin Tools" item or, via the p/a hotkey below,
+// directly -- bypassing Map Menu entirely, per Josh's explicit call. Edit
+// Pin is only listed when the cursor is currently on a pin (re-checked
+// every time the menu opens, same as the old single-item text swap this
+// replaces), always listed first so it's the de facto default when it's
+// present. Drop Pin Here and Search and Drop Pin are always offered,
+// cursor-on-a-pin or not -- that's the whole point of this menu existing.
+function pinToolsMenuItems() {
+  return Array.from(pinToolsMenu.querySelectorAll('[role="menuitem"]')).filter((item) => !item.hidden);
+}
+
+function openPinToolsMenu(focusIndex) {
+  menuEditPin.hidden = !currentPoi();
+  closeNewMenu();
+  pinToolsMenu.hidden = false;
+  menuPinTools.setAttribute('aria-expanded', 'true');
+  focusPinToolsMenuItem(focusIndex);
+}
+
+function closePinToolsMenu({ focusButton = false } = {}) {
+  if (pinToolsMenu.hidden) return;
+  pinToolsMenu.hidden = true;
+  menuPinTools.setAttribute('aria-expanded', 'false');
+  if (focusButton) newMenuButton.focus();
+}
+
+function focusPinToolsMenuItem(index) {
+  const items = pinToolsMenuItems();
+  items.forEach((item, i) => item.setAttribute('tabindex', i === index ? '0' : '-1'));
+  items[index].focus();
+}
+
+menuPinTools.addEventListener('click', () => openPinToolsMenu(0));
+
+Array.from(pinToolsMenu.querySelectorAll('[role="menuitem"]')).forEach((item) => {
+  item.addEventListener('keydown', (event) => {
+    const items = pinToolsMenuItems();
+    const index = items.indexOf(item);
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      focusPinToolsMenuItem((index + 1) % items.length);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      focusPinToolsMenuItem((index - 1 + items.length) % items.length);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      focusPinToolsMenuItem(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      focusPinToolsMenuItem(items.length - 1);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      closePinToolsMenu({ focusButton: true });
+    } else if (event.key === 'Tab') {
+      closePinToolsMenu();
+    }
+  });
+});
+
+document.addEventListener('click', (event) => {
+  if (!pinToolsMenu.hidden && !event.target.closest('#pin-tools-menu') && !event.target.closest('#menu-pin-tools')) {
+    closePinToolsMenu();
+  }
+});
+
+menuEditPin.addEventListener('click', () => {
+  closePinToolsMenu();
+  openEditPinDialog(currentPoi());
+});
+
+menuDropPinHere.addEventListener('click', () => {
+  closePinToolsMenu();
+  openDropPinDialog();
+});
+
+menuSearchDropPin.addEventListener('click', () => {
+  closePinToolsMenu();
+  openSearchDropPinDialog();
 });
 
 // § Settings — every control in this dialog is live-apply now (a change
@@ -2053,7 +2120,7 @@ function feetPerDot() {
 // both failing surfaces as an error to the caller. Returns a sorted,
 // deduplicated array of candidate name strings -- names only, since Drop
 // Pin always places the new POI at the cursor's own position regardless
-// of which suggestion is picked (see openCustomPoiDialog below).
+// of which suggestion is picked (see openDropPinDialog below).
 async function fetchNearbyPoiCandidateNames(lat, lon) {
   await loadGoogleMaps();
   const radiusMeters = Math.max(1, CURSOR_HIT_RADIUS * feetPerDot() * FEET_TO_METERS);
@@ -2089,32 +2156,32 @@ async function fetchNearbyPoiCandidateNames(lat, lon) {
   return [...new Set(names)].sort((a, b) => a.localeCompare(b));
 }
 
-// § Drop Pin — the current dialog session's candidate list and navigation
-// position (see the input's own keydown handler below). customPoiRequestToken
-// guards against a slow Google response from an earlier Drop Pin
-// invocation landing after the dialog's been reopened (or the map panned/
-// rescaled) for a new one -- only the response matching the token issued at
-// the time of the *current* invocation is applied. customPoiUserTyped
-// tracks whether the user has typed into the field since the dialog
-// opened (set by a real 'input' event, which programmatic .value writes
-// never fire): if they beat the network response, the arriving first
-// candidate must not clobber their text -- the candidates just sit ready
-// for Up/Down navigation instead.
-let customPoiCandidates = [];
-let customPoiCandidateIndex = -1;
-let customPoiRequestToken = 0;
-let customPoiUserTyped = false;
+// § Drop Pin Here — the current dialog session's candidate list and
+// navigation position (see the input's own keydown handler below).
+// dropPinRequestToken guards against a slow Google response from an
+// earlier invocation landing after the dialog's been reopened (or the map
+// panned/rescaled) for a new one -- only the response matching the token
+// issued at the time of the *current* invocation is applied.
+// dropPinUserTyped tracks whether the user has typed into the field since
+// the dialog opened (set by a real 'input' event, which programmatic
+// .value writes never fire): if they beat the network response, the
+// arriving first candidate must not clobber their text -- the candidates
+// just sit ready for Up/Down navigation instead.
+let dropPinCandidates = [];
+let dropPinCandidateIndex = -1;
+let dropPinRequestToken = 0;
+let dropPinUserTyped = false;
 
 // Populates the edit field with a candidate name and selects it, so
 // simply starting to type replaces the suggestion instead of appending to
 // it. Used both for the initial auto-fill and for Up/Down stepping.
-function setCustomPoiFieldToCandidate(index) {
-  customPoiCandidateIndex = index;
-  customPoiNameInput.value = customPoiCandidates[index];
-  customPoiNameInput.select();
+function setDropPinFieldToCandidate(index) {
+  dropPinCandidateIndex = index;
+  dropPinNameInput.value = dropPinCandidates[index];
+  dropPinNameInput.select();
 }
 
-// § Additional POIs — "Drop Pin" adds a custom, user-named POI at the
+// § Additional POIs — Drop Pin Here adds a custom, user-named POI at the
 // cursor's current position, via the same addAdditionalPoi path as any
 // other POI -- so it shows up in the POI dropdown, the Edit Map dialog,
 // rendering, hit-testing, and the tactile raster exactly like a
@@ -2123,105 +2190,104 @@ function setCustomPoiFieldToCandidate(index) {
 // out in the edit field -- confirming with OK always places the new POI
 // at the cursor's own position (per an explicit user decision), never at
 // a suggested candidate's own (possibly slightly different) coordinates.
-// Guarded on hasAnchor here (rather than only via the New menu's own
-// visibility) since the p/a hotkeys below can reach this directly without
-// going through the menu at all -- there's no cursor position to drop a
-// pin at, or map to search on, before a first map exists.
-async function openCustomPoiDialog() {
+// Guarded on hasAnchor here (rather than only via Pin Tools' own
+// visibility) since the p/a hotkey opens Pin Tools directly, without
+// going through the Map Menu at all -- there's no cursor position to drop
+// a pin at before a first map exists.
+async function openDropPinDialog() {
   if (!hasAnchor) return;
-  const token = ++customPoiRequestToken;
-  customPoiCandidates = [];
-  customPoiCandidateIndex = -1;
-  customPoiUserTyped = false;
-  customPoiNameInput.value = '';
-  customPoiStatus.textContent = 'Loading nearby places…';
-  customPoiDialog.showModal();
+  const token = ++dropPinRequestToken;
+  dropPinCandidates = [];
+  dropPinCandidateIndex = -1;
+  dropPinUserTyped = false;
+  dropPinNameInput.value = '';
+  dropPinStatus.textContent = 'Loading nearby places…';
+  dropPinDialog.showModal();
 
   let names;
   try {
     names = await fetchNearbyPoiCandidateNames(cursorLat, cursorLon);
   } catch (err) {
-    if (token === customPoiRequestToken) customPoiStatus.textContent = 'Could not load nearby places.';
+    if (token === dropPinRequestToken) dropPinStatus.textContent = 'Could not load nearby places.';
     return;
   }
-  if (token !== customPoiRequestToken) return;
+  if (token !== dropPinRequestToken) return;
 
-  customPoiCandidates = names;
-  if (customPoiCandidates.length) {
-    customPoiStatus.textContent = '';
+  dropPinCandidates = names;
+  if (dropPinCandidates.length) {
+    dropPinStatus.textContent = '';
     // Auto-fill the first candidate only if the user hasn't already begun
     // typing a name of their own while the lookup was in flight; if they
     // have, leave their text alone (candidateIndex stays -1, so the first
     // Down-arrow press starts from candidate 0).
-    if (!customPoiUserTyped) setCustomPoiFieldToCandidate(0);
+    if (!dropPinUserTyped) setDropPinFieldToCandidate(0);
   } else {
-    customPoiStatus.textContent = 'No nearby places found.';
+    dropPinStatus.textContent = 'No nearby places found.';
   }
 }
 
-customPoiNameInput.addEventListener('input', () => { customPoiUserTyped = true; });
+dropPinNameInput.addEventListener('input', () => { dropPinUserTyped = true; });
 
-// § Drop Pin — Up/Down step through customPoiCandidates without wrapping
-// (a no-op at either end), populating the edit field with each candidate's
-// name in turn, selected (see setCustomPoiFieldToCandidate) so typing
-// replaces it. preventDefault on both -- neither has a native meaning in a
-// single-line text input, but this keeps them from doing anything
-// unexpected. Global map hotkeys (including cursor movement) are already
-// blocked while this input has focus, per isFormControlFocused's existing
-// INPUT/SELECT/TEXTAREA check -- no separate guarding needed here for that.
-customPoiNameInput.addEventListener('keydown', (event) => {
+// § Drop Pin Here — Up/Down step through dropPinCandidates without
+// wrapping (a no-op at either end), populating the edit field with each
+// candidate's name in turn, selected (see setDropPinFieldToCandidate) so
+// typing replaces it. preventDefault on both -- neither has a native
+// meaning in a single-line text input, but this keeps them from doing
+// anything unexpected. Global map hotkeys (including cursor movement) are
+// already blocked while this input has focus, per isFormControlFocused's
+// existing INPUT/SELECT/TEXTAREA check -- no separate guarding needed
+// here for that.
+dropPinNameInput.addEventListener('keydown', (event) => {
   if (event.key === 'ArrowDown') {
     event.preventDefault();
-    if (customPoiCandidateIndex < customPoiCandidates.length - 1) {
-      setCustomPoiFieldToCandidate(customPoiCandidateIndex + 1);
+    if (dropPinCandidateIndex < dropPinCandidates.length - 1) {
+      setDropPinFieldToCandidate(dropPinCandidateIndex + 1);
     }
   } else if (event.key === 'ArrowUp') {
     event.preventDefault();
-    if (customPoiCandidateIndex > 0) {
-      setCustomPoiFieldToCandidate(customPoiCandidateIndex - 1);
+    if (dropPinCandidateIndex > 0) {
+      setDropPinFieldToCandidate(dropPinCandidateIndex - 1);
     }
   }
 });
 
-customPoiForm.addEventListener('submit', (event) => {
+dropPinForm.addEventListener('submit', (event) => {
   event.preventDefault();
-  const name = customPoiNameInput.value.trim();
+  const name = dropPinNameInput.value.trim();
   if (!name) return;
-  customPoiDialog.close();
+  dropPinDialog.close();
   addAdditionalPoi(name, cursorLat, cursorLon);
 });
 
-// § New Pin — the alternative to dropping a named pin at the cursor:
-// search for a location elsewhere on the map instead, using whatever text
-// is currently in the same name field. Runs the same additional-pin/
-// too-far logic as before this dialog existed (forceNewAnchor false) --
-// only New Map's own Search button always replaces the current map.
-btnCustomPoiSearch.addEventListener('click', () => {
-  const query = customPoiNameInput.value.trim();
+btnDropPinCancel.addEventListener('click', () => dropPinDialog.close());
+
+// § Search and Drop Pin — the alternative to dropping a named pin at the
+// cursor: search for a location elsewhere on the map instead. Runs the
+// same additional-pin/too-far logic as Drop Pin Here's old combined
+// dialog did (forceNewAnchor false) -- only New Map's own Search button
+// always replaces the current map. Split into its own dialog (issue #21)
+// so this and Drop Pin Here read as two distinct, single-purpose flows
+// instead of one dialog doing double duty.
+function openSearchDropPinDialog() {
+  if (!hasAnchor) return;
+  searchDropPinLocationInput.value = '';
+  searchDropPinDialog.showModal();
+}
+
+searchDropPinForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const query = searchDropPinLocationInput.value.trim();
   if (!query) return;
-  customPoiDialog.close();
+  searchDropPinDialog.close();
   runSearch(query, false);
 });
 
-btnCustomPoiCancel.addEventListener('click', () => customPoiDialog.close());
+btnSearchDropPinCancel.addEventListener('click', () => searchDropPinDialog.close());
 
 // § Edit Pin — currently-open target, set by openEditPinDialog and read by
 // the form/Delete handlers below; { isAnchor, index, name, lat, lon }, same
 // shape currentPoi() returns.
 let editPinTarget = null;
-
-// § Edit Pin — replaces New Pin whenever the cursor is already on a pin:
-// New Pin and Edit Pin are never available at the same time (there's
-// either a pin under the cursor or there isn't), so p/a and the Map
-// Menu's pin item can safely share one dispatcher between the two dialogs.
-function openNewOrEditPinDialog() {
-  const poi = currentPoi();
-  if (poi) {
-    openEditPinDialog(poi);
-  } else {
-    openCustomPoiDialog();
-  }
-}
 
 // § Edit Pin — guarded on its own open state the same way openHelpDialog()
 // is: the OK/Cancel/Delete buttons aren't form controls, so if focus has
@@ -2237,6 +2303,9 @@ function openEditPinDialog(poi) {
     : "To update the pin name, press OK, or press Cancel to leave it unchanged. Pressing 'Delete Pin' will permanently remove this pin from the map.";
   btnEditPinDelete.hidden = poi.isAnchor;
   editPinDialog.showModal();
+  // § Issue #22 — select the existing name so typing replaces it outright,
+  // matching Drop Pin Here's candidate auto-fill (setDropPinFieldToCandidate).
+  editPinNameInput.select();
 }
 
 // § Edit Pin — OK: renames the anchor or the target additionalPois entry.
@@ -3782,10 +3851,10 @@ function showAnchor(displayName, shortName, lat, lon, bbox, ways) {
   anchorHeading.textContent = displayName;
   anchorHeading.hidden = false;
 
-  // § New Map / New Pin — a one-time, one-way UI switch, same as hasAnchor
+  // § New Map / Pin Tools — a one-time, one-way UI switch, same as hasAnchor
   // itself: once a map exists, the standalone New Map button (the only
-  // entry point before this point) is replaced by the New menu (New Map +
-  // New Pin), and the "get started" instructions disappear to make more
+  // entry point before this point) is replaced by the Map Menu (New Map +
+  // Pin Tools), and the "get started" instructions disappear to make more
   // room for the map.
   if (!hasAnchor) {
     hasAnchor = true;
@@ -5027,8 +5096,8 @@ function currentObjectNames() {
 
 // § New Pin / Edit Pin — the POI-only counterpart to currentObjectNames()'s
 // hit-test loop above: returns the single pin under the cursor (anchor or
-// additional), or null if none. Used to decide whether p/a/the Map Menu's
-// pin item open New Pin or Edit Pin (see openNewOrEditPinDialog) -- pins
+// additional), or null if none. Used to decide whether Pin Tools' Edit Pin
+// item is offered (see openPinToolsMenu) -- pins
 // are far enough apart in practice that "first hit wins" never matters,
 // but checking the anchor before additionalPois (same order as
 // renderPoiList/allPois) makes it deterministic if it ever did. Same
@@ -5909,7 +5978,8 @@ const DIALOG_CANCEL_BUTTONS = [
   [newMapDialog, btnNewMapCancel],
   [poiTooFarDialog, btnPoiCancel],
   [didYouMeanDialog, btnDidYouMeanCancel],
-  [customPoiDialog, btnCustomPoiCancel],
+  [dropPinDialog, btnDropPinCancel],
+  [searchDropPinDialog, btnSearchDropPinCancel],
   [editPinDialog, btnEditPinCancel],
   [editMapDialog, btnEditMapClose],
   [myArchivesDialog, btnMyArchivesDone],
@@ -5935,6 +6005,10 @@ function cancelTopmostOverlay() {
   }
   if (!mainMenu.hidden) {
     closeMainMenu({ focusButton: true });
+    return true;
+  }
+  if (!pinToolsMenu.hidden) {
+    closePinToolsMenu({ focusButton: true });
     return true;
   }
   if (!newMenu.hidden) {
@@ -6085,17 +6159,17 @@ document.addEventListener('keydown', (event) => {
     return;
   }
 
-  // § New Pin / Edit Pin — p opens New Pin or Edit Pin, whichever applies
+  // § Pin Tools — p opens the Pin Tools submenu, focusing its topmost item
   // (documented); a does the same thing but quietly, undocumented -- kept
-  // for muscle memory from before this dialog was renamed from "Drop Pin"
-  // (see ui-cleanup.md). Both correctly stay gated on lastBbox here,
-  // unlike n above -- there's no cursor position to drop or edit a pin at
-  // before a first map exists, so openCustomPoiDialog's own hasAnchor
-  // guard would just no-op anyway (currentPoi() is null with no map
-  // either, so openNewOrEditPinDialog always falls through to it).
+  // for muscle memory from before this became a submenu (see
+  // ui-cleanup.md). Gated on hasAnchor directly here (issue #21's Pin
+  // Tools items each re-check it too, but there's no map to show a pin
+  // menu over before a first map exists, so it's simplest to just not
+  // open the menu at all).
   if (event.key === 'p' || event.key === 'a') {
     event.preventDefault();
-    openNewOrEditPinDialog();
+    if (!hasAnchor) return;
+    openPinToolsMenu(0);
     return;
   }
 

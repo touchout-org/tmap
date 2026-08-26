@@ -205,7 +205,8 @@ body {
 }
 
 #main-menu,
-#new-menu {
+#new-menu,
+#pin-tools-menu {
   position: absolute;
   top: 100%;
   left: 0;
@@ -222,12 +223,14 @@ body {
 }
 
 #main-menu li,
-#new-menu li {
+#new-menu li,
+#pin-tools-menu li {
   margin: 0;
 }
 
 #main-menu button,
-#new-menu button {
+#new-menu button,
+#pin-tools-menu button {
   display: block;
   width: 100%;
   text-align: left;
@@ -241,7 +244,9 @@ body {
 #main-menu button:hover,
 #main-menu button:focus,
 #new-menu button:hover,
-#new-menu button:focus {
+#new-menu button:focus,
+#pin-tools-menu button:hover,
+#pin-tools-menu button:focus {
   background: Highlight;
   color: HighlightText;
   outline: none;
@@ -255,7 +260,8 @@ body {
 #settings-dialog,
 #poi-too-far-dialog,
 #edit-map-dialog,
-#custom-poi-dialog,
+#drop-pin-dialog,
+#search-drop-pin-dialog,
 #new-map-dialog,
 #save-map-dialog,
 #delete-saved-map-dialog,
@@ -437,7 +443,8 @@ th[aria-sort="descending"] .sort-header::after {
   padding-left: 1.5rem;
 }
 
-#custom-poi-form,
+#drop-pin-form,
+#search-drop-pin-form,
 #new-map-form {
   display: flex;
   flex-direction: column;
@@ -445,7 +452,8 @@ th[aria-sort="descending"] .sort-header::after {
   gap: 0.5rem;
 }
 
-#custom-poi-name,
+#drop-pin-name,
+#search-drop-pin-location,
 #new-map-location {
   width: 100%;
 }

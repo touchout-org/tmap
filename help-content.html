@@ -1,5 +1,5 @@
 <h4>Getting Started</h4>
-<p>Click the New Map button and type an address or place name, then Search, to create your first map, centered on that location — this becomes the "anchor pin." Once a map exists, the New Map button is replaced by a Map Menu with New Map and New Pin items: New Pin adds another location to the current map (or, if it's too far away, offers to start a new map centered there instead) via its own Search button, or drops a custom-named pin right at your cursor. If the cursor is already on a pin, the same menu item and hotkey open Edit Pin instead, to rename or delete it.</p>
+<p>Click the New Map button and type an address or place name, then Search, to create your first map, centered on that location — this becomes the "anchor pin." Once a map exists, the New Map button is replaced by a Map Menu with New Map and Pin Tools items: Pin Tools opens a submenu with Drop Pin Here (names a custom pin right at your cursor) and Search and Drop Pin (adds another location to the current map, or, if it's too far away, offers to start a new map centered there instead). If the cursor is already on a pin, Edit Pin also appears in that submenu, listed first, to rename or delete it.</p>
 <p>* * note: There are 6 keys on the DotPad. The following documentation uses Perkins-style dot number notation to describe commands entered from the DotPad itself.</p>
 
 <h4>Help</h4>
@@ -103,7 +103,7 @@
   </thead>
   <tbody>
     <tr><td>Open New Map dialog</td><td>n</td><td>none</td><td>Start a fresh map, replacing the current one</td></tr>
-    <tr><td>Open New Pin / Edit Pin dialog</td><td>p</td><td>none</td><td>Drop a custom-named pin at the cursor or search for one to add; edits the current pin's name instead if the cursor is already on one</td></tr>
+    <tr><td>Open Pin Tools submenu</td><td>p</td><td>none</td><td>Drop a custom-named pin at the cursor, search for one to add, or (if the cursor is already on a pin) edit its name</td></tr>
     <tr><td>Next pin</td><td>.</td><td>Dot 4</td><td>Jumps to the next pin in the list</td></tr>
     <tr><td>Previous pin</td><td>,</td><td>Dot 1</td><td>Jumps to the previous pin in the list</td></tr>
   </tbody>
@@ -168,11 +168,17 @@
 <h4>New Map</h4>
 <p>Opens via the New Map button (before any map exists) or the Map Menu's New Map item (once one does), or the <code>n</code> hotkey. Search for a location and it always becomes the center of a fresh map, replacing whatever's currently showing (which is added to your Map History automatically) — Cancel closes the dialog without doing anything.</p>
 
-<h4>New Pin</h4>
-<p>Opens via the Map Menu's New Pin item, or the <code>p</code> hotkey (only available once a map exists, same as the menu item) — unless the cursor is already on a pin, in which case both open Edit Pin instead (see below). DotTMAP looks up nearby businesses and attractions from Google, plus the closest street address, and lists them alphabetically; the first one fills in the name field automatically, selected, so just starting to type replaces it. Up/Down step through the rest of the suggestions the same way (they stop at either end, no wraparound). If you start typing before the suggestions arrive, your text is left alone — press Down to get the first suggestion. Drop Pin Here always drops a new pin at the cursor's current position, no matter which suggestion is showing; Search instead treats the field's text as a location to add to the map (or, if it's too far away, offers to start a new map there instead); Cancel adds nothing.</p>
+<h4>Pin Tools</h4>
+<p>Opens via the Map Menu's Pin Tools item, or the <code>p</code>/<code>a</code> hotkey (only available once a map exists) — a submenu of Drop Pin Here, Search and Drop Pin, and, only when the cursor is already on a pin, Edit Pin, listed first. Use Up/Down to move between items and Enter to choose one; Escape closes the submenu without doing anything. Drop Pin Here and Search and Drop Pin are always available, whether or not the cursor is currently on a pin.</p>
+
+<h4>Drop Pin Here</h4>
+<p>Names and drops a new pin at the cursor's current position. DotTMAP looks up nearby businesses and attractions from Google, plus the closest street address, and lists them alphabetically; the first one fills in the name field automatically, selected, so just starting to type replaces it. Up/Down step through the rest of the suggestions the same way (they stop at either end, no wraparound). If you start typing before the suggestions arrive, your text is left alone — press Down to get the first suggestion. OK drops the pin with whatever name is in the field; Cancel adds nothing.</p>
+
+<h4>Search and Drop Pin</h4>
+<p>Searches for a location anywhere on the map, rather than at the cursor. Enter an address or place name and press Search to add it to the current map (or, if it's too far away, offers to start a new map centered there instead); Cancel adds nothing.</p>
 
 <h4>Edit Pin</h4>
-<p>Opens instead of New Pin — same Map Menu item, same <code>p</code>/<code>a</code> hotkeys — whenever the cursor is already on a pin, anchor or additional. The name field starts filled in with the pin's current name. OK renames it (renaming the anchor also updates the page heading and browser tab title); Cancel leaves it unchanged. Delete Pin — shown for every pin except the anchor, which a map always needs — permanently removes the pin from the map; unlike removing a pin in Map Customization, this can't be undone from Hidden Features.</p>
+<p>Opens instead of Drop Pin Here / Search and Drop Pin — reached via Pin Tools, same as those — whenever the cursor is already on a pin, anchor or additional. The name field starts filled in with the pin's current name, selected, so typing replaces it outright. OK renames it (renaming the anchor also updates the page heading and browser tab title); Cancel leaves it unchanged. Delete Pin — shown for every pin except the anchor, which a map always needs — permanently removes the pin from the map; unlike removing a pin in Map Customization, this can't be undone from Hidden Features.</p>
 
 <h4>Display Preferences</h4>
 <p>Opens from the Main Menu. Every control here applies immediately — there's no OK/Cancel, just a Done button to close it. Includes Braille Translation, the four braille label checkboxes, Units (Imperial/Metric — affects Scale and how distances are announced), Scale, Pan Amount, Automatic simplification (see below), and Cursor Solo Timeout (1/2/3/5 seconds, or None) — how long cursor-only mode stays on before automatically restoring everything on its own; changing it while cursor-only mode is already active and counting down takes effect immediately, restarting the countdown under the new duration.</p>
